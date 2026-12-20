@@ -181,7 +181,60 @@ export const ALIMENTOS = [
   { id: 'refresco_cola', nombre: 'Refresco de cola regular', cat: 'Grasas, dulces y bebidas', k: 42, p: 0, g: 0.25, c: 10.4 }, // FDC 174852
   { id: 'refresco_limon', nombre: 'Refresco de limón-lima (sin cafeína)', cat: 'Grasas, dulces y bebidas', k: 41, p: 0.09, g: 0, c: 10.4 }, // FDC 173205
   { id: 'ron_80', nombre: 'Ron (80 proof, 40 % alcohol)', cat: 'Grasas, dulces y bebidas', k: 231, p: 0, g: 0, c: 0 }, // FDC 174817
+  // ── Añadidos en v109 (API oficial USDA FoodData Central, SR Legacy; FDC por línea) ──
+  { id: 'leche_polvo', nombre: 'Leche en polvo entera', cat: 'Lácteos', k: 496, p: 26.3, g: 26.7, c: 38.4 }, // FDC 170876
+  { id: 'leche_condensada', nombre: 'Leche condensada azucarada', cat: 'Lácteos', k: 321, p: 7.91, g: 8.7, c: 54.4 }, // FDC 171275
+  { id: 'leche_evaporada', nombre: 'Leche evaporada', cat: 'Lácteos', k: 134, p: 6.81, g: 7.56, c: 10 }, // FDC 172194
+  { id: 'queso_cheddar', nombre: 'Queso cheddar', cat: 'Lácteos', k: 403, p: 22.87, g: 33.31, c: 3.37 }, // FDC 173414
+  { id: 'queso_gouda', nombre: 'Queso gouda', cat: 'Lácteos', k: 356, p: 24.9, g: 27.4, c: 2.22 }, // FDC 171241
+  { id: 'queso_crema', nombre: 'Queso crema', cat: 'Lácteos', k: 350, p: 6.15, g: 34.4, c: 5.52 }, // FDC 173418
+  { id: 'salchicha_cerdo', nombre: 'Salchicha de cerdo (frankfurter)', cat: 'Proteínas', k: 269, p: 12.8, g: 23.7, c: 0.28 }, // FDC 172964
+  { id: 'chorizo_crudo', nombre: 'Chorizo de cerdo crudo (para cocinar)', cat: 'Proteínas', k: 296, p: 13.6, g: 25.1, c: 3.78 }, // FDC 173859
+  { id: 'mortadela', nombre: 'Mortadela', cat: 'Proteínas', k: 311, p: 16.4, g: 25.4, c: 3.05 }, // FDC 174573
+  { id: 'pollo_pechuga_cruda', nombre: 'Pechuga de pollo cruda (sin piel ni hueso)', cat: 'Proteínas', k: 120, p: 22.5, g: 2.62, c: 0 }, // FDC 171077
+  { id: 'pollo_asado_piel', nombre: 'Pollo asado (carne con piel)', cat: 'Proteínas', k: 239, p: 27.3, g: 13.6, c: 0 }, // FDC 171450
+  { id: 'clara_huevo', nombre: 'Clara de huevo cruda', cat: 'Proteínas', k: 52, p: 10.9, g: 0.17, c: 0.73 }, // FDC 172183
+  { id: 'higado_res', nombre: 'Hígado de res frito en sartén', cat: 'Proteínas', k: 175, p: 26.5, g: 4.68, c: 5.16 }, // FDC 168627
+  { id: 'cerdo_pierna_asada', nombre: 'Pierna de cerdo asada (pernil, magro y grasa)', cat: 'Proteínas', k: 273, p: 26.8, g: 17.6, c: 0 }, // FDC 168223
+  { id: 'cerdo_paleta_asada', nombre: 'Paleta de cerdo asada (magro y grasa)', cat: 'Proteínas', k: 292, p: 23.3, g: 21.4, c: 0 }, // FDC 167844
+  { id: 'sierra_cruda', nombre: 'Sierra cruda (caballa rey)', cat: 'Proteínas', k: 105, p: 20.3, g: 2, c: 0 }, // FDC 175122
+  { id: 'jurel_lata', nombre: 'Jurel enlatado (escurrido)', cat: 'Proteínas', k: 156, p: 23.2, g: 6.3, c: 0 }, // FDC 175121
+  { id: 'maiz_dulce_cocido', nombre: 'Maíz dulce cocido (sin sal)', cat: 'Frutas y vegetales', k: 96, p: 3.41, g: 1.5, c: 21 }, // FDC 169999
+  { id: 'harina_maiz', nombre: 'Harina de maíz integral amarilla', cat: 'Cereales y viandas', k: 362, p: 8.12, g: 3.59, c: 76.9 }, // FDC 169697
+  { id: 'azucar_morena', nombre: 'Azúcar morena (prieta)', cat: 'Grasas, dulces y bebidas', k: 380, p: 0.12, g: 0, c: 98.1 }, // FDC 168833
+  { id: 'miel_cana', nombre: 'Miel de caña (melaza)', cat: 'Grasas, dulces y bebidas', k: 290, p: 0, g: 0.1, c: 74.7 }, // FDC 168820
+  { id: 'pan_integral', nombre: 'Pan integral de trigo', cat: 'Cereales y viandas', k: 252, p: 12.4, g: 3.5, c: 42.7 }, // FDC 172688
+  { id: 'galletas_sal', nombre: 'Galletas de sal (saltinas)', cat: 'Cereales y viandas', k: 418, p: 9.46, g: 8.64, c: 74 }, // FDC 172746
+  { id: 'helado_vainilla', nombre: 'Helado de vainilla', cat: 'Grasas, dulces y bebidas', k: 207, p: 3.5, g: 11, c: 23.6 }, // FDC 167575
+  { id: 'mamey', nombre: 'Mamey colorado crudo', cat: 'Frutas y vegetales', k: 124, p: 1.45, g: 0.46, c: 32.1 }, // FDC 167760
+  { id: 'tamarindo', nombre: 'Tamarindo crudo', cat: 'Frutas y vegetales', k: 239, p: 2.8, g: 0.6, c: 62.5 }, // FDC 167763
+  { id: 'anon', nombre: 'Anón crudo', cat: 'Frutas y vegetales', k: 94, p: 2.06, g: 0.29, c: 23.6 }, // FDC 168175
+  { id: 'uvas', nombre: 'Uvas crudas', cat: 'Frutas y vegetales', k: 69, p: 0.72, g: 0.16, c: 18.1 }, // FDC 174683
+  { id: 'pera', nombre: 'Pera cruda', cat: 'Frutas y vegetales', k: 57, p: 0.36, g: 0.14, c: 15.2 }, // FDC 169118
+  { id: 'manzana', nombre: 'Manzana cruda con piel', cat: 'Frutas y vegetales', k: 52, p: 0.26, g: 0.17, c: 13.81 }, // FDC 171688
+  { id: 'pasas', nombre: 'Pasas (uvas pasas)', cat: 'Frutas y vegetales', k: 299, p: 3.3, g: 0.25, c: 79.3 }, // FDC 168165
+  { id: 'lenteja_cruda', nombre: 'Lentejas crudas (secas)', cat: 'Legumbres', k: 352, p: 24.6, g: 1.06, c: 63.4 }, // FDC 172420
+  { id: 'gandules_cocidos', nombre: 'Gandules cocidos (sin sal)', cat: 'Legumbres', k: 121, p: 6.76, g: 0.38, c: 23.2 }, // FDC 172437
+  { id: 'papas_fritas', nombre: 'Papas fritas (en aceite vegetal)', cat: 'Cereales y viandas', k: 312, p: 3.43, g: 14.7, c: 41.4 }, // FDC 170698
+  { id: 'platano_maduro_asado', nombre: 'Plátano maduro asado', cat: 'Cereales y viandas', k: 155, p: 1.52, g: 0.16, c: 41.4 }, // FDC 169131
+  { id: 'mariquitas', nombre: 'Mariquitas (chips de plátano, con sal)', cat: 'Grasas, dulces y bebidas', k: 531, p: 2.28, g: 29.6, c: 63.8 }, // FDC 173142
+  { id: 'refresco_naranja', nombre: 'Refresco de naranja', cat: 'Grasas, dulces y bebidas', k: 48, p: 0, g: 0, c: 12.3 }, // FDC 174854
+  { id: 'cacao_polvo', nombre: 'Cacao en polvo sin azúcar', cat: 'Grasas, dulces y bebidas', k: 228, p: 19.6, g: 13.7, c: 57.9 }, // FDC 169593 (fibra 37 g)
+  { id: 'chicharos_verdes', nombre: 'Chícharos verdes cocidos (sin sal)', cat: 'Frutas y vegetales', k: 84, p: 5.36, g: 0.22, c: 15.6 }, // FDC 170420
+
 ];
 
+// Pesos por unidad/tamaño (USDA foodPortions), por id de alimento.
+export const UNIDADES = {
+  banana: [ { n: 'Muy pequeño (<15 cm)', g: 81 }, { n: 'Pequeño (15–17 cm)', g: 101 }, { n: 'Mediano (18–20 cm)', g: 118 }, { n: 'Grande (20–22 cm)', g: 136 }, { n: 'Muy grande (≥23 cm)', g: 152 }, { n: '1 taza en rodajas', g: 150 } ], // FDC 173944
+  huevo_crudo: [ { n: 'Pequeño', g: 38 }, { n: 'Mediano', g: 44 }, { n: 'Grande', g: 50 }, { n: 'Extra grande', g: 56 }, { n: 'Jumbo', g: 63 } ], // FDC 171287
+  naranja: [ { n: 'Pequeña', g: 96 }, { n: 'Mediana', g: 131 }, { n: 'Grande', g: 184 } ], // FDC 169097
+  mandarina: [ { n: 'Pequeña', g: 76 }, { n: 'Mediana', g: 88 }, { n: 'Grande', g: 120 } ], // FDC 169105
+  mango: [ { n: '1 mango entero (pulpa)', g: 336 }, { n: '1 taza en trozos', g: 165 } ], // FDC 169910
+  papa_cruda: [ { n: 'Pequeña', g: 170 }, { n: 'Mediana', g: 213 }, { n: 'Grande', g: 369 } ], // FDC 170026
+  platano_macho: [ { n: '1 plátano entero', g: 270 }, { n: '1 taza en rodajas', g: 148 } ], // FDC 169130
+  manzana: [ { n: 'Muy pequeña', g: 101 }, { n: 'Pequeña', g: 149 }, { n: 'Mediana', g: 182 }, { n: 'Grande', g: 223 } ], // FDC 171688
+};
+
 export const FUENTE_ALIMENTOS = 'USDA FoodData Central (SR Legacy), por 100 g';
-// gt-build:v108
+// gt-build:v109

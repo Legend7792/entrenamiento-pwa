@@ -15,7 +15,7 @@
 
 import { markDirty } from "./userState.js";
 import { showToast, showConfirm, escapeHtml } from "./ui.js";
-import { ALIMENTOS, FUENTE_ALIMENTOS } from "./alimentos.js";
+import { ALIMENTOS, FUENTE_ALIMENTOS, UNIDADES } from "./alimentos.js";
 
 const esc = escapeHtml;
 
@@ -117,7 +117,8 @@ const sexoValido = perfil => perfil.sexo === 'm' || perfil.sexo === 'f';
 
 // ── Alimentos (base + propios) ──────────────────────
 function todosAlimentos() {
-  return [...ALIMENTOS.map(a => ({ ...a, propio: false })), ...leerPropios().map(a => ({ ...a, cat: 'Mis alimentos', propio: true }))];
+  const conU = a => ({ ...a, unidades: a.unidades || UNIDADES[a.id] || null });
+  return [...ALIMENTOS.map(a => conU({ ...a, propio: false })), ...leerPropios().map(a => conU({ ...a, cat: 'Mis alimentos', propio: true }))];
 }
 
 function totalesDia(items) {
@@ -151,6 +152,7 @@ function ultimoMedida() {
 // ── Buscador de alimentos ──
 // Solo se repintan las fichas, las categorías y la selección: el cuadro de búsqueda no se toca, así no se pierde el foco al escribir.
 let nutBusqueda = '', nutCat = '', nutSel = '', nutOrden = '', nutLimite = 40, nutRecientes = [];
+let nutUnidadIdx = 0, nutCantidad = 1, nutModoUnidad = false;
 const PASO_RESULTADOS = 40;
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const fmt1 = n => (Math.round(Number(n) * 10) / 10).toString().replace('.', ',');   // 3.6 → "3,6"
@@ -278,10 +280,61 @@ function pintarResultadosAlimentos() {
       : 'Toca un alimento de la lista para elegirlo.';
     sel.classList.toggle('nut-sel-ok', !!a);
   }
-  nutriPreview();
+  pintarUnidades();
 }
 
 // Cuánto aporta la cantidad escrita del alimento elegido (se actualiza al teclear los gramos)
+function pintarUnidades() {
+  const cont = document.getElementById('nut-unidades');
+  const wrap = document.getElementById('nut-gramos-wrap');
+  const rapidos = document.querySelector('.nut-gr-rapidos');
+  const a = todosAlimentos().find(x => x.id === nutSel);
+  const unidades = a && Array.isArray(a.unidades) ? a.unidades : null;
+  nutModoUnidad = !!(unidades && unidades.length);
+  if (!cont) { window.nutriPreview(); return; }
+  if (!nutModoUnidad) {
+    cont.classList.add('oculto'); cont.innerHTML = '';
+    wrap?.classList.remove('oculto'); rapidos?.classList.remove('oculto');
+    window.nutriPreview(); return;
+  }
+  wrap?.classList.add('oculto'); rapidos?.classList.add('oculto');
+  cont.classList.remove('oculto');
+  if (nutUnidadIdx >= unidades.length) nutUnidadIdx = 0;
+  const opts = unidades.map((u, i) => `<option value="${i}" ${i === nutUnidadIdx ? 'selected' : ''}>${esc(u.n)} (${u.g} g)</option>`).join('');
+  cont.innerHTML = `
+    <label class="form-label">Cantidad y tamaño</label>
+    <div class="nut-unidad-fila">
+      <div class="nut-stepper">
+        <button type="button" onclick="nutriCantidad(-1)" aria-label="Quitar uno">−</button>
+        <input id="nut-cantidad" type="number" inputmode="numeric" min="1" max="50" value="${nutCantidad}" oninput="nutriCantidadInput(this.value)" aria-label="Cantidad">
+        <button type="button" onclick="nutriCantidad(1)" aria-label="Añadir uno">+</button>
+      </div>
+      <select id="nut-unidad" onchange="nutriUnidad(this.value)" aria-label="Tamaño">${opts}</select>
+    </div>`;
+  sincronizarGramosUnidad();
+}
+
+function sincronizarGramosUnidad() {
+  const a = todosAlimentos().find(x => x.id === nutSel);
+  if (!a || !a.unidades || !a.unidades.length) { window.nutriPreview(); return; }
+  const u = a.unidades[nutUnidadIdx] || a.unidades[0];
+  const gr = Math.round(nutCantidad * u.g * 10) / 10;
+  const el = document.getElementById('nut-gramos'); if (el) el.value = gr;
+  window.nutriPreview();
+}
+
+window.nutriCantidad = function (d) {
+  nutCantidad = Math.min(50, Math.max(1, (parseInt(nutCantidad, 10) || 1) + d));
+  const el = document.getElementById('nut-cantidad'); if (el) el.value = nutCantidad;
+  sincronizarGramosUnidad();
+};
+window.nutriCantidadInput = function (v) {
+  const n = parseInt(v, 10);
+  nutCantidad = Number.isFinite(n) ? Math.min(50, Math.max(1, n)) : 1;
+  sincronizarGramosUnidad();
+};
+window.nutriUnidad = function (i) { nutUnidadIdx = parseInt(i, 10) || 0; sincronizarGramosUnidad(); };
+
 window.nutriPreview = function () {
   const prev = document.getElementById('nut-preview');
   const btn = document.getElementById('nut-btn-anadir');
@@ -289,7 +342,7 @@ window.nutriPreview = function () {
   const gr = num(document.getElementById('nut-gramos')?.value);
   const valido = !!a && gr > 0 && gr <= 5000;
   if (prev) {
-    if (valido) { const f = gr / 100; prev.innerHTML = `${fmt1(gr)} g = <strong>${Math.round(a.k * f)} kcal</strong> · P ${fmt1(a.p * f)} · C ${fmt1(a.c * f)} · G ${fmt1(a.g * f)}`; }
+    if (valido) { const f = gr / 100; const uTxt = (nutModoUnidad && a.unidades && a.unidades.length) ? `${nutCantidad} × ${esc(a.unidades[nutUnidadIdx]?.n || '')} = ` : ''; prev.innerHTML = `${uTxt}${fmt1(gr)} g = <strong>${Math.round(a.k * f)} kcal</strong> · P ${fmt1(a.p * f)} · C ${fmt1(a.c * f)} · G ${fmt1(a.g * f)}`; }
     else prev.textContent = a ? 'Escribe los gramos (1–5000).' : '';
   }
   if (btn) btn.textContent = valido ? `➕ Añadir ${fmt1(gr)} g` : '➕ Añadir';
@@ -300,7 +353,13 @@ window.nutriBuscar = function (t) { nutBusqueda = String(t || ''); nutLimite = P
 window.nutriFiltrarCat = function (c) { nutCat = String(c || ''); nutLimite = PASO_RESULTADOS; pintarResultadosAlimentos(); };
 window.nutriOrdenar = function (o) { nutOrden = String(o || ''); nutLimite = PASO_RESULTADOS; pintarResultadosAlimentos(); };
 window.nutriMas = function () { nutLimite += PASO_RESULTADOS; pintarResultadosAlimentos(); };
-window.nutriElegir = function (id) { nutSel = id; pintarResultadosAlimentos(); document.getElementById('nut-gramos')?.focus(); };
+window.nutriElegir = function (id) {
+  nutSel = id; nutUnidadIdx = 0; nutCantidad = 1;
+  pintarResultadosAlimentos();
+  const a = todosAlimentos().find(x => x.id === id);
+  if (a && a.unidades && a.unidades.length) document.getElementById('nut-cantidad')?.focus();
+  else document.getElementById('nut-gramos')?.focus();
+};
 window.nutriGramos = function (g) { const el = document.getElementById('nut-gramos'); if (el) el.value = g; window.nutriPreview(); };
 window.nutriLimpiarFiltros = function () {
   nutBusqueda = ''; nutCat = ''; nutLimite = PASO_RESULTADOS;
@@ -430,8 +489,9 @@ export function renderNutricion() {
       </div>
       <div id="nut-resultados" class="nut-resultados" role="listbox" aria-label="Resultados"></div>
       <p id="nut-seleccion" class="nut-seleccion"></p>
+      <div id="nut-unidades" class="nut-unidades oculto"></div>
       <div class="nut-anadir-fila">
-        <div><label class="form-label" for="nut-gramos">Gramos</label><input id="nut-gramos" type="number" inputmode="decimal" min="1" max="5000" value="100" oninput="nutriPreview()"></div>
+        <div id="nut-gramos-wrap"><label class="form-label" for="nut-gramos">Gramos</label><input id="nut-gramos" type="number" inputmode="decimal" min="1" max="5000" value="100" oninput="nutriPreview()"></div>
         <button id="nut-btn-anadir" class="btn-primary" onclick="nutriAnadir()">➕ Añadir</button>
       </div>
       <div class="nut-gr-rapidos" aria-label="Cantidades rápidas">${[50, 100, 150, 200, 250].map(g => `<button type="button" data-gr="${g}" onclick="nutriGramos(${g})">${g} g</button>`).join('')}</div>
@@ -441,7 +501,8 @@ export function renderNutricion() {
     <div class="nut-lista">
       ${items.length === 0 ? `<p class="texto-vacio">Nada anotado este día.</p>` : items.map((it, i) => {
         const f = it.gr / 100;
-        return `<div class="nut-item"><div><strong>${esc(it.n)}</strong><br><small>${esc(it.gr)} g · ${Math.round(it.k * f)} kcal · P ${(it.p * f).toFixed(1)} · C ${(it.c * f).toFixed(1)} · G ${(it.g * f).toFixed(1)}</small></div>
+        const cantTxt = it.cant ? `${esc(it.cant)} × ${esc(it.u)} · ` : '';
+        return `<div class="nut-item"><div><strong>${esc(it.n)}</strong><br><small>${cantTxt}${esc(it.gr)} g · ${Math.round(it.k * f)} kcal · P ${(it.p * f).toFixed(1)} · C ${(it.c * f).toFixed(1)} · G ${(it.g * f).toFixed(1)}</small></div>
           <button class="btn-danger btn-icon" onclick="nutriQuitar(${i})" aria-label="Quitar ${esc(it.n)}">🗑️</button></div>`;
       }).join('')}
     </div>
@@ -524,7 +585,9 @@ window.nutriAnadir = function () {
   if (!a) { showToast('Busca y toca un alimento de la lista primero', 'warning'); return; }
   if (!(gr > 0 && gr <= 5000)) { showToast('Los gramos deben estar entre 1 y 5000', 'warning'); return; }
   const items = leerDia(offsetDia);
-  items.push({ id: a.id, n: a.nombre, gr, k: a.k, p: a.p, g: a.g, c: a.c });
+  const item = { id: a.id, n: a.nombre, gr, k: a.k, p: a.p, g: a.g, c: a.c };
+  if (nutModoUnidad && a.unidades && a.unidades.length) { const u = a.unidades[nutUnidadIdx] || a.unidades[0]; item.cant = nutCantidad; item.u = u.n; }
+  items.push(item);
   if (guardarJSON(claveDia(offsetDia), items)) { renderNutricion(); showToast(`Añadido: ${a.nombre} · ${gr} g`, 'success', 1800); }
 };
 
@@ -578,4 +641,4 @@ export function htmlGuiaNutricion() {
     ${itemH('Medidas, peso y progreso', 'Si te mides y te pesas cada 2–4 semanas (la app puede recordártelo, en Medidas corporales) verás si la tendencia va hacia donde quieres y podrás ajustar un 5–10 % las calorías.')}
   </div>`;
 }
-// gt-build:v108
+// gt-build:v109
