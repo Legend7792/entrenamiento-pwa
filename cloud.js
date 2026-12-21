@@ -39,4 +39,4 @@ export function getSupabase() {
   }
   return _clientePromise;
 }
-// gt-build:v115
+// gt-build:v116

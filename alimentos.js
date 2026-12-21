@@ -247,4 +247,4 @@ export const UNIDADES = {
 };
 
 export const FUENTE_ALIMENTOS = 'USDA FoodData Central (SR Legacy), por 100 g';
-// gt-build:v115
+// gt-build:v116

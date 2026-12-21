@@ -10,8 +10,8 @@
 //  * Supabase ya no se necesita para arrancar (se carga solo al usar la nube), así que no se
 //    precarga; si se descarga alguna vez se guarda para reutilizarlo.
 
-const CACHE_VERSION = "v115";
-const CACHE_NAME    = "gym-tracker-v115";
+const CACHE_VERSION = "v116";
+const CACHE_NAME    = "gym-tracker-v116";
 
 const BASE = new URL("./", self.location.href).pathname;
 

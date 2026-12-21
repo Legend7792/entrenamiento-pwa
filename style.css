@@ -1763,7 +1763,30 @@ input[type="radio"] { width: auto; min-height: 0; margin: 0; flex: none; }   /* 
 .nut-gr-rapidos button.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .nut-preview { margin: 8px 0 0; font-size: calc(13px * var(--fs)); color: var(--text-secondary); min-height: 1.3em; }
 .nut-preview strong { color: var(--text-primary); }
-/* gt-build:v115 */
+.menu-topbar h1{white-space:nowrap;font-size:calc(17px*var(--fs))}
+#btn-avisos{position:relative}
+#avisos-punto{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:#ff3b5c}
+#botones-dias{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#botones-dias>*{margin:0;min-width:0}
+#botones-dias>:last-child:nth-child(odd),#botones-dias>p{grid-column:1/-1}
+.menu-titulo{font-size:calc(14px*var(--fs));color:var(--text-secondary);margin:16px 0 8px}
+.menu-tiles,.tabs-medidas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.menu-tiles button{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;padding:12px 4px;font-size:calc(13px*var(--fs))}
+.menu-tiles span{font-size:calc(22px*var(--fs))}
+.tabs-medidas{margin-bottom:12px}
+#pantalla-medidas .medidas-grid{grid-template-columns:1fr 1fr}
+.tabs-medidas button{margin:0;background:var(--bg-primary);color:var(--text-secondary);border:1px solid var(--border)}
+.tabs-medidas button.activa{background:var(--accent);color:var(--on-accent)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-dia{padding:8px 0;border:1px solid var(--border);border-radius:8px}
+.cal-on{background:var(--accent);color:var(--on-accent)}
+.vol-row{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center;margin:8px 0}
+.vol-bar{background:var(--bg-primary);border-radius:6px;overflow:hidden}
+.vol-bar div{height:10px;background:var(--accent)}
+.fotos-grid,.foto-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.foto-item{margin:0;text-align:center}
+.fotos-grid img,.foto-compare img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px}
+/* gt-build:v116 */
 
 /* ── Unidades por tamaño (v109) ── */
 .nut-unidades{margin:8px 0}
