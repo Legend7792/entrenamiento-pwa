@@ -868,6 +868,15 @@ Escápulas retraídas. Barra toca pecho bajo.</code>
   <div id="nutricion-contenido"></div>
 </section>
 
+<!-- PANTALLA OBJETIVOS (v112) -->
+<section id="pantalla-objetivos" class="oculto">
+  <div class="pantalla-header">
+    <button onclick="volverDeObjetivos()" class="btn-back" aria-label="Volver">←</button>
+    <h2>🎯 Objetivos y medidas</h2>
+  </div>
+  <div id="objetivos-contenido"></div>
+</section>
+
 <!-- ══════════════════════════════════════
      PANTALLA RANKING
 ══════════════════════════════════════ -->
@@ -1029,6 +1038,9 @@ Escápulas retraídas. Barra toca pecho bajo.</code>
 <script type="module" src="./app.js"></script>
 
 <!-- SW se registra en app.js con lógica completa (updatefound, mensajes, etc.) -->
+<section id="pantalla-calendario" class="oculto"><div class="pantalla-header"><button onclick="volverMenu()" class="btn-back">←</button><h2>📅 Rachas</h2></div><div id="calendario-contenido"></div></section>
+<section id="pantalla-fotos" class="oculto"><div class="pantalla-header"><button onclick="volverMenu()" class="btn-back">←</button><h2>📷 Fotos de progreso</h2></div><div id="fotos-contenido"></div></section>
+<section id="pantalla-volumen" class="oculto"><div class="pantalla-header"><button onclick="volverMenu()" class="btn-back">←</button><h2>📊 Volumen semanal</h2></div><div id="volumen-contenido"></div></section>
 </body>
 </html>
-<!-- gt-build:v110 -->
+<!-- gt-build:v115 -->

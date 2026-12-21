@@ -361,4 +361,4 @@ export function copiarDiasEntreRutinas(origenId, indices, destinoId) {
   saveRutinaUsuario(destino, destinoId);
   return hechos;
 }
-// gt-build:v110
+// gt-build:v115

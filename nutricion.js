@@ -434,6 +434,61 @@ function reorganizarNutricion(cont){
   cont.insertBefore(header, cont.firstChild);
   cont.insertBefore(diario, header.nextSibling);
 }
+function montarPantallaNutricion(cont){
+  const cards=[...cont.querySelectorAll(':scope > .nut-card')];
+  const byT=t=>cards.find(c=>(c.querySelector('h3')?.textContent||'').includes(t));
+  const objetivo=byT('Mi objetivo'), diario=byT('Diario');
+  const oc=document.getElementById('objetivos-contenido');
+  if(objetivo && oc){ oc.innerHTML=''; oc.appendChild(objetivo); }
+  if(!diario) return;
+  let header=cont.querySelector(':scope > .nut-head');
+  if(!header){ header=document.createElement('div'); header.className='nut-head';
+    header.innerHTML=`<h3 class="nut-title">🍽️ Nutrición</h3><button type="button" class="nut-objetivo-btn" onclick="abrirObjetivos()" aria-label="Objetivos y medidas" title="Objetivos y medidas">🎯</button>`; }
+  cont.insertBefore(header, cont.firstChild);
+  cont.insertBefore(diario, header.nextSibling);
+}
+export function renderObjetivos(){
+  const oc=document.getElementById('objetivos-contenido');
+  if(oc && !oc.querySelector('.nut-card')) renderNutricion();
+  sincronizarMedidasNutricion();
+}
+let recetaIng=[];
+function totReceta(){ return recetaIng.reduce((t,x)=>{const f=x.gr/100;t.k+=x.k*f;t.p+=x.p*f;t.g+=x.g*f;t.c+=x.c*f;t.gr+=x.gr;return t;},{k:0,p:0,g:0,c:0,gr:0}); }
+function pintarReceta(){
+  const sel=document.getElementById('rec-ing');
+  if(sel){ sel.innerHTML=todosAlimentos().map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join(''); }
+  const t=totReceta();
+  const lista=document.getElementById('rec-lista');
+  if(lista){ lista.innerHTML=recetaIng.length? recetaIng.map((x,i)=>`<div class="nut-item"><div><strong>${esc(x.n)}</strong><br><small>${x.gr} g · ${Math.round(x.k*x.gr/100)} kcal</small></div><button class="btn-danger btn-icon" onclick="recetaDel(${i})" aria-label="Quitar">🗑️</button></div>`).join('') : '<p class="texto-vacio">Añade ingredientes.</p>'; }
+  const prev=document.getElementById('rec-preview');
+  if(prev){ prev.innerHTML=t.gr>0? `Total ${Math.round(t.gr)} g → por 100 g: <strong>${Math.round(t.k/t.gr*100)} kcal</strong> · P ${(t.p/t.gr*100).toFixed(1)} · C ${(t.c/t.gr*100).toFixed(1)} · G ${(t.g/t.gr*100).toFixed(1)}` : ''; }
+}
+window.recetaAdd=function(){
+  const id=document.getElementById('rec-ing')?.value; const gr=num(document.getElementById('rec-gr')?.value);
+  const a=todosAlimentos().find(x=>x.id===id);
+  if(!a||!(gr>0)){ showToast('Elige ingrediente y gramos','warning'); return; }
+  recetaIng.push({id:a.id,n:a.nombre,gr,k:a.k,p:a.p,g:a.g,c:a.c}); pintarReceta();
+};
+window.recetaDel=function(i){ recetaIng.splice(i,1); pintarReceta(); };
+window.recetaGuardar=function(){
+  const nombre=(document.getElementById('rec-nombre')?.value||'').trim().slice(0,60);
+  const t=totReceta();
+  if(!nombre||t.gr<=0){ showToast('Pon nombre y al menos un ingrediente','warning'); return; }
+  const f=100/t.gr;
+  const propios=leerPropios();
+  propios.push({ id:'r_'+Date.now().toString(36), nombre, k:Math.round(t.k*f), p:+(t.p*f).toFixed(1), g:+(t.g*f).toFixed(1), c:+(t.c*f).toFixed(1) });
+  if(guardarJSON('alimentosPropios',propios)){ recetaIng=[]; showToast('Receta guardada en Mis alimentos','success'); renderNutricion(); }
+};
+function leerAgua(){ const a=leerJSON('aguaDia_'+claveDia(0),{vasos:0,sodio:0}); return a&&typeof a==='object'?a:{vasos:0,sodio:0}; }
+function pintarAgua(){
+  const a=leerAgua();
+  const v=document.getElementById('agua-vasos'); if(v) v.textContent=a.vasos;
+  const s=document.getElementById('agua-sodio'); if(s) s.textContent=a.sodio;
+}
+window.aguaAdd=function(v,s){
+  const a=leerAgua(); a.vasos=Math.max(0,(a.vasos||0)+v); a.sodio=Math.max(0,(a.sodio||0)+s);
+  guardarJSON('aguaDia_'+claveDia(0),a); pintarAgua();
+};
 export function renderNutricion() {
   const cont = document.getElementById('nutricion-contenido');
   if (!cont) return;
@@ -579,7 +634,10 @@ export function renderNutricion() {
   </div>
 
   <p class="import-hint">Más explicaciones (cálculo, superávit, déficit, proteína y alimentos) en 📖 Guía y Conceptos → Nutrición.</p>`;
-  reorganizarNutricion(cont);
+  montarPantallaNutricion(cont);
+  sincronizarMedidasNutricion();
+  pintarReceta();
+  pintarAgua();
   sincronizarMedidasNutricion();
   pintarResultadosAlimentos();
 }
@@ -697,4 +755,4 @@ export function htmlGuiaNutricion() {
     ${itemH('Medidas, peso y progreso', 'Si te mides y te pesas cada 2–4 semanas (la app puede recordártelo, en Medidas corporales) verás si la tendencia va hacia donde quieres y podrás ajustar un 5–10 % las calorías.')}
   </div>`;
 }
-// gt-build:v110
+// gt-build:v115

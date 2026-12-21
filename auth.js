@@ -9,8 +9,8 @@ const PANTALLAS_SECUNDARIAS = [
   "pantalla-detalle", "pantalla-medidas", "pantalla-audio", "pantalla-editor",
   "pantalla-resumen", "pantalla-ai-import", "pantalla-guia-tempo",
   "pantalla-estadisticas", "pantalla-progreso", "pantalla-progresion-rutina",
-  "pantalla-mensajes", "pantalla-nutricion", "pantalla-ranking"
-];
+  "pantalla-mensajes", "pantalla-nutricion", "pantalla-ranking", "pantalla-objetivos", "pantalla-calendario", "pantalla-fotos", "pantalla-objetivos"
+, "pantalla-volumen"];
 
 // ── Helpers de pantalla ──────────────────────────────
 export function mostrarPantallaAuth() {
@@ -451,4 +451,4 @@ window.addEventListener("DOMContentLoaded", async () => {
 
 window.mostrarPerfil       = mostrarPerfil;
 window.mostrarPantallaAuth = mostrarPantallaAuth;
-// gt-build:v110
+// gt-build:v115

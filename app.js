@@ -12,7 +12,7 @@ import "./aiImport.js";
 import { MUSCULOS_MAP, etiquetaSubzona } from "./musculos.js";
 import { evaluarProgresion, objetivoReps, aplicarIntensidad, repsContables, descansoTrasSerie, metodoIntPorId, nombreProg, metodoProgPorId, htmlGuiaMetodos, indicesNormales, cerrarCicloEnDeload, notaProgresion, semanaCiclo, repsSemanaCiclo } from "./metodos.js";
 import { fraseAleatoria, frasesActivas, todasLasFrases, leerFrasesPropias, FRASES, elegirSinRepetir } from "./frases.js";
-import { renderNutricion, htmlGuiaNutricion } from "./nutricion.js";
+import { renderNutricion, renderObjetivos, htmlGuiaNutricion } from "./nutricion.js";
 import { abrirPantallaRanking, actualizarRankingSilencioso } from "./ranking.js";
 
 // ══════════════════════════════════════════════════════
@@ -823,6 +823,7 @@ function actualizarBtnTimer(ejIndex, persona, remaining, activo, done) {
   const id = modoDosPersonas ? `timer-ej-${ejIndex}-${persona}` : `timer-ej-${ejIndex}`;
   const btn = document.getElementById(id);
   if (!btn) return;
+  if (activo && !done) beepSiToca(id+':', remaining);
   const label = persona === 0 ? (modoDosPersonas ? 'P1 ' : '') : 'P2 ';
   if (done) {
     btn.textContent = `🔔 ${label}¡Toca para parar!`;
@@ -1178,6 +1179,7 @@ function iniciarTemporizador(min = 0, seg = 0, reanudar = false) {
   timerID = setInterval(() => {
     tiempoRestante = Math.max(0, Math.round((tiempoFinal - Date.now()) / 1000));
     mostrarTiempo();
+    beepSiToca('g:', tiempoRestante);
     if (tiempoRestante <= 0) {
       clearInterval(timerID); timerID = null; timerPausado = false;
       audioManager.play('global-timer');
@@ -1258,6 +1260,13 @@ function obtenerTiempoHIT() {
 // ══════════════════════════════════════════════════════
 // NAVEGACIÓN
 // ══════════════════════════════════════════════════════
+function revisarCuotaLocal(){
+  try{
+    let total=0; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); total+=(k.length+(localStorage.getItem(k)||'').length)*2; }
+    const mb=total/1048576;
+    if(mb>3.5) showToast('⚠️ Almacenamiento al '+Math.round(mb/5*100)+'%. Exporta una copia y libera espacio pronto.','warning',7000);
+  }catch(e){}
+}
 function ocultarTodas() {
   // Todas las pantallas (section#pantalla-*) y el menú: así una pantalla nueva no hay que añadirla a una lista
   document.querySelectorAll('section[id^="pantalla-"], #menu').forEach(el => el.classList.add('oculto'));
@@ -2207,8 +2216,52 @@ function mostrarPantallaResumen(sesion, huboProgresion, detalles, enDeload = fal
     setTimeout(() => verDetalle(idxSesion), 150);
   };
   contenido.appendChild(btnDetalle);
+
+  const btnShare = document.createElement('button');
+  btnShare.className = 'btn-secondary';
+  btnShare.style.marginTop = '8px';
+  btnShare.textContent = '📤 Compartir como imagen';
+  btnShare.onclick = () => compartirResumenImagen(sesion);
+  contenido.appendChild(btnShare);
 }
 
+
+// ── v113: compartir resumen como imagen (canvas, sin red) ──
+window.compartirResumenImagen = function (sesion) {
+  try {
+    const W = 720, pad = 40;
+    const lineas = [];
+    lineas.push({ t: '💪 Gym Tracker', f: 'bold 40px system-ui', c: '#39d98a' });
+    lineas.push({ t: sesion.dia, f: 'bold 30px system-ui', c: '#ffffff' });
+    lineas.push({ t: new Date(sesion.fecha).toLocaleString('es-ES'), f: '22px system-ui', c: '#9fb3c8' });
+    lineas.push({ t: '', f: '22px system-ui', c: '#fff' });
+    sesion.ejercicios.forEach(ej => {
+      const reps = ej.reps.filter(r => r !== '' && r != null).join(' / ') || '—';
+      const peso = ej.peso > 0 ? ej.peso + ' kg' : (ej.alFallo ? 'Al fallo' : 'Peso corporal');
+      lineas.push({ t: '• ' + ej.nombre, f: 'bold 24px system-ui', c: '#e8f0f8' });
+      lineas.push({ t: '   ' + peso + ' — ' + reps + ' reps', f: '22px system-ui', c: '#9fb3c8' });
+    });
+    const H = pad * 2 + lineas.reduce((h, l) => h + (l.t === '' ? 16 : 40), 0);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#121212'; ctx.fillRect(0, 0, W, H);
+    let y = pad + 30;
+    lineas.forEach(l => { if (l.t === '') { y += 16; return; } ctx.font = l.f; ctx.fillStyle = l.c; ctx.fillText(l.t, pad, y); y += 40; });
+    cv.toBlob(blob => {
+      if (!blob) { showToast('No se pudo generar la imagen', 'error'); return; }
+      const file = new File([blob], 'resumen-gym.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: 'Mi sesión de gym' }).catch(() => {});
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'resumen-gym.png';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        showToast('Imagen descargada', 'success');
+      }
+    }, 'image/png');
+  } catch (e) { showToast('No se pudo compartir: ' + e.message, 'error'); }
+};
 window.cerrarResumen = function () {
   document.getElementById('pantalla-resumen')?.classList.add('oculto');
   volverMenu();
@@ -2734,6 +2787,17 @@ window.abrirNutricion = function () {
   document.getElementById("pantalla-nutricion").classList.remove("oculto");
   renderNutricion();
 };
+
+// ── Objetivos y medidas (pantalla aparte) ──
+window.abrirObjetivos = function () {
+  cerrarCuenta(); cerrarSidebar();
+  guardarEstadoApp();
+  navPush({ pantalla: 'objetivos', padre: 'nutricion' });
+  ocultarTodas();
+  document.getElementById("pantalla-objetivos").classList.remove("oculto");
+  renderObjetivos();
+};
+window.volverDeObjetivos = function () { if (navAtras()) return; window.abrirNutricion(); };
 
 // ── Mensajes (mínimo de reps) y frases ──
 function _pintarFrasePrueba() {
@@ -3534,6 +3598,13 @@ window.addEventListener("popstate", (e) => {
     ocultarTodas();
     document.getElementById('pantalla-estadisticas')?.classList.remove('oculto');
     renderEstadisticas();
+    return;
+  }
+
+  if (it && it.pantalla === 'objetivos' && visible("pantalla-objetivos")) {
+    ocultarTodas();
+    document.getElementById('pantalla-nutricion')?.classList.remove('oculto');
+    renderNutricion();
     return;
   }
 
@@ -4461,6 +4532,7 @@ function ejecutarAccesoDirecto() {
   if (accion === 'stats')     { abrirEstadisticas(); return true; }
   if (accion === 'medidas')   { abrirMedidas(); return true; }
   if (accion === 'timer')     { toggleSidebarRight(); return true; }
+  if (accion === 'volumen')   { window.abrirVolumen(); return true; }
   return false;
 }
 
@@ -4469,6 +4541,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const splash = document.getElementById('app-splash');
   if (splash) splash.remove();
   window.__appListo = true;
+  revisarCuotaLocal();
 
   // Cada paso de arranque va aislado: si uno falla (dato raro, función nueva) el resto de la app sigue funcionando
   const seguro = (nombre, fn) => { try { return fn(); } catch (e) { console.error('Arranque:', nombre, e); } };
@@ -4607,4 +4680,26 @@ document.addEventListener("DOMContentLoaded", async () => {
   setTimeout(actualizarRankingSilencioso, 6000);
   setTimeout(recordarBackupSiHaceFalta, 9000);
 });
-// gt-build:v110
+
+// ── v114: rachas, fotos, backup import ──
+function abrirPantalla(id){ cerrarCuenta();cerrarSidebar();guardarEstadoApp();navPush();ocultarTodas();document.getElementById(id).classList.remove('oculto'); }
+window.abrirCalendario=function(){ abrirPantalla('pantalla-calendario'); pintarCalendario(); };
+function pintarCalendario(){ const cont=document.getElementById('calendario-contenido'); if(!cont)return; const h=leerHistorialCrudo(); const dias=new Set(h.map(s=>new Date(s.fecha).toDateString())); let racha=0; const d=new Date(); if(!dias.has(d.toDateString())) d.setDate(d.getDate()-1); while(dias.has(d.toDateString())){racha++;d.setDate(d.getDate()-1);} const hoy=new Date(); const y=hoy.getFullYear(),m=hoy.getMonth(); const first=new Date(y,m,1); const start=(first.getDay()+6)%7; const nd=new Date(y,m+1,0).getDate(); let cells=''; for(let i=0;i<start;i++)cells+='<span class="cal-vacio"></span>'; for(let dd=1;dd<=nd;dd++){const on=dias.has(new Date(y,m,dd).toDateString());cells+=`<span class="cal-dia${on?' cal-on':''}">${dd}</span>`;} cont.innerHTML=`<div class="nut-card"><h3>🔥 Racha actual: ${racha} día(s)</h3><p class="import-hint">${h.length} sesiones registradas.</p><div class="cal-grid">${cells}</div></div>`; }
+let _fotoDB=null;
+function fotoDB(){ return new Promise((res,rej)=>{ if(_fotoDB)return res(_fotoDB); const rq=indexedDB.open('gymfotos',1); rq.onupgradeneeded=e=>{e.target.result.createObjectStore('fotos',{keyPath:'id'});}; rq.onsuccess=e=>{_fotoDB=e.target.result;res(_fotoDB);}; rq.onerror=()=>rej(rq.error); }); }
+window.abrirFotos=async function(){ abrirPantalla('pantalla-fotos'); const db=await fotoDB(); const tx=db.transaction('fotos','readonly'); const all=tx.objectStore('fotos').getAll(); all.onsuccess=()=>{ const fotos=all.result.sort((a,b)=>a.fecha-b.fecha); const cont=document.getElementById('fotos-contenido'); cont.innerHTML=`<div class="nut-card"><h3>📷 Fotos de progreso</h3><input type="file" id="foto-in" accept="image/*" onchange="fotoAdd(this)"><div class="fotos-grid">${fotos.map(f=>`<figure class="foto-item"><img src="${f.data}" alt="Foto ${new Date(f.fecha).toLocaleDateString('es-ES')}"><figcaption>${new Date(f.fecha).toLocaleDateString('es-ES')}</figcaption><button class="btn-danger btn-icon" onclick="fotoDel('${f.id}')">🗑️</button></figure>`).join('')}</div>${fotos.length>=2?`<div class="foto-compare"><img src="${fotos[0].data}" alt="antes"><img src="${fotos[fotos.length-1].data}" alt="después"></div>`:''}</div>`; }; };
+window.fotoAdd=function(inp){ const f=inp.files[0]; if(!f)return; const rd=new FileReader(); rd.onload=async()=>{ const db=await fotoDB(); const tx=db.transaction('fotos','readwrite'); tx.objectStore('fotos').put({id:'f'+Date.now(),fecha:Date.now(),data:rd.result}); tx.oncomplete=()=>window.abrirFotos(); }; rd.readAsDataURL(f); };
+window.fotoDel=async function(id){ const db=await fotoDB(); const tx=db.transaction('fotos','readwrite'); tx.objectStore('fotos').delete(id); tx.oncomplete=()=>window.abrirFotos(); };
+window.importarBackup=function(inp){ const f=inp.files[0]; if(!f)return; const rd=new FileReader(); rd.onload=()=>{ try{ const o=JSON.parse(rd.result); let n=0; Object.keys(o).forEach(k=>{ if(k.startsWith('_')||k.startsWith('supabase.')||k.startsWith('sb-'))return; localStorage.setItem(k,typeof o[k]==='string'?o[k]:JSON.stringify(o[k])); n++; }); showToast('Importadas '+n+' claves. Recargando…','success'); setTimeout(()=>location.reload(),1200); }catch(e){showToast('Backup inválido: '+e.message,'error');} }; rd.readAsText(f); };
+window.addEventListener('DOMContentLoaded',()=>{ const menu=document.getElementById('menu'); if(menu&&!document.getElementById('btn-v114')){ const row=document.createElement('div'); row.id='btn-v114'; row.className='menu-grid'; row.innerHTML=`<button class="menu-btn" onclick="abrirCalendario()">📅 Rachas</button><button class="menu-btn" onclick="abrirFotos()">📷 Fotos</button><label class="menu-btn" style="cursor:pointer;">💾 Importar<input type="file" accept="application/json" style="display:none;" onchange="importarBackup(this)"></label>`; menu.appendChild(row); } });
+
+
+// ── v115: beeps cuenta atrás + volumen semanal por músculo ──
+let _beepUltimo = {};
+function beepCorta(){ try{ const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return; const ctx=beepCorta.ctx||(beepCorta.ctx=new AC()); if(ctx.state==='suspended')ctx.resume(); const o=ctx.createOscillator(),g=ctx.createGain(); o.type='sine'; o.frequency.value=880; g.gain.value=0.12; o.connect(g); g.connect(ctx.destination); const t=ctx.currentTime; o.start(t); g.gain.exponentialRampToValueAtTime(0.001,t+0.15); o.stop(t+0.16);}catch(e){} }
+function beepSiToca(key,remaining){ if(remaining>0&&remaining<=3&&!_beepUltimo[key+remaining]){_beepUltimo[key+remaining]=1;beepCorta();setTimeout(()=>{delete _beepUltimo[key+remaining];},900);} }
+window.abrirVolumen=function(){ cerrarCuenta();cerrarSidebar();guardarEstadoApp();navPush();ocultarTodas();document.getElementById('pantalla-volumen').classList.remove('oculto');pintarVolumen(); };
+function pintarVolumen(){ const cont=document.getElementById('volumen-contenido'); if(!cont)return; const h=leerHistorialCrudo(); const cutoff=Date.now()-7*86400000; const vol={}; h.forEach(s=>{ if(new Date(s.fecha).getTime()<cutoff)return; (s.ejercicios||[]).forEach(ej=>{ const m=ej.musculo||'otros'; const reps=(ej.reps||[]).filter(r=>r!==''&&r!=null).reduce((a,r)=>a+(+r||0),0); vol[m]=(vol[m]||0)+(+ej.peso||0)*reps; }); }); const labels={pectoral:'Pectoral',espalda:'Espalda',hombro:'Hombro',bicep:'Bícep',tricep:'Trícep',antebrazo:'Antebrazo',cuadricep:'Cuádricep',isquio:'Isquio',gluteo:'Glúteo',gemelo:'Gemelo',core:'Core',otros:'Otros'}; const rows=Object.entries(vol).sort((a,b)=>b[1]-a[1]); const max=rows.length?rows[0][1]:1; cont.innerHTML=`<div class="nut-card"><h3>📊 Volumen semanal (kg·reps · 7 días)</h3>${rows.length?rows.map(([m,v])=>`<div class="vol-row"><span>${labels[m]||m}</span><div class="vol-bar"><div style="width:${Math.round(v/max*100)}%"></div></div><strong>${Math.round(v)}</strong></div>`).join(''):'<p class="texto-vacio">Sin sesiones en los últimos 7 días.</p>'}</div>`; }
+window.addEventListener('DOMContentLoaded',()=>{ const menu=document.getElementById('menu'); if(menu&&!document.getElementById('btn-v115')){ const b=document.createElement('button'); b.id='btn-v115'; b.className='menu-btn'; b.textContent='📊 Volumen'; b.onclick=()=>window.abrirVolumen(); menu.appendChild(b); } });
+
+// gt-build:v115

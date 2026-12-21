@@ -1763,7 +1763,7 @@ input[type="radio"] { width: auto; min-height: 0; margin: 0; flex: none; }   /* 
 .nut-gr-rapidos button.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .nut-preview { margin: 8px 0 0; font-size: calc(13px * var(--fs)); color: var(--text-secondary); min-height: 1.3em; }
 .nut-preview strong { color: var(--text-primary); }
-/* gt-build:v110 */
+/* gt-build:v115 */
 
 /* ── Unidades por tamaño (v109) ── */
 .nut-unidades{margin:8px 0}
@@ -1787,3 +1787,7 @@ button,.btn-secondary,.btn-primary,.btn-danger{ min-height:40px; }
 *::-webkit-scrollbar{ width:10px; height:10px; }
 *::-webkit-scrollbar-track{ background:var(--bg-secondary,#16212a); }
 *::-webkit-scrollbar-thumb{ background:var(--success,#39d98a); border-radius:8px; border:2px solid var(--bg-secondary,#16212a); }
+.vol-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:calc(13px*var(--fs));}
+.vol-row span{min-width:90px;color:var(--text-secondary,#9fb3c8);}
+.vol-bar{flex:1;height:10px;border-radius:6px;background:var(--bg-secondary,#16212a);overflow:hidden;}
+.vol-bar div{height:100%;background:var(--success,#39d98a);}
