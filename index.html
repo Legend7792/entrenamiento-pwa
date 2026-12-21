@@ -312,6 +312,20 @@
     </label>
   </div>
 
+  <h3 class="aj-titulo">Menú y racha</h3>
+  <div class="aj-grupo">
+    <label class="aj-fila">
+      <span class="aj-ico" aria-hidden="true">🗂️</span>
+      <span class="aj-txt"><strong>Días en el menú</strong><small>Una lista o dos columnas</small></span>
+      <select id="aj-columnas" style="width:auto" onchange="guardarPreferencia('diasColumnas', this.value)"><option value="1">1 columna</option><option value="2">2 columnas</option></select>
+    </label>
+    <label class="aj-fila">
+      <span class="aj-ico" aria-hidden="true">🔥</span>
+      <span class="aj-txt"><strong>Meta semanal</strong><small>Días de entreno para sumar una semana de racha</small></span>
+      <select id="aj-meta" style="width:auto" onchange="guardarPreferencia('metaSemanal', this.value)"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select>
+    </label>
+  </div>
+
   <h3 class="aj-titulo">Datos</h3>
   <div class="aj-grupo">
     <button type="button" class="aj-fila" onclick="exportarBackupJSON()">
@@ -1058,4 +1072,4 @@ Escápulas retraídas. Barra toca pecho bajo.</code>
 <section id="pantalla-volumen" class="oculto"><div class="pantalla-header"><button onclick="volverMenu()" class="btn-back">←</button><h2>📊 Volumen semanal</h2></div><div id="volumen-contenido"></div></section>
 </body>
 </html>
-<!-- gt-build:v116 -->
+<!-- gt-build:v117 -->

@@ -20,7 +20,7 @@ const CLAVES_SYNC = new Set([
   'medidasBorradas',    // lápidas: medidas borradas a propósito (la fecha del registro)
   // v105
   'recordsCorte',       // fecha desde la que cuentan los récords (borrar récords no toca el historial)
-  'recordatorioMedidas', 'audioSonido', 'serieColorTema',
+  'recordatorioMedidas', 'diasColumnas', 'metaSemanal', 'audioSonido', 'serieColorTema',
   'msgMinGlobal', 'msgMinActivo', 'frasesActivas', 'frasesPropias',
   'nutricionPerfil', 'alimentosPropios',
   'rankingPerfil'       // participar en el ranking + apodo
@@ -361,4 +361,4 @@ loadLocal();
 if (typeof window !== "undefined") {
   window.markDirty = markDirty;
 }
-// gt-build:v116
+// gt-build:v117

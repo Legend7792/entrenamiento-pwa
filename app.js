@@ -184,7 +184,7 @@ window.instalarApp = async function () {
 // ══════════════════════════════════════════════════════
 // EXPORTAR BACKUP COMPLETO JSON
 // ══════════════════════════════════════════════════════
-window.exportarBackupJSON = function () {
+window.exportarBackupJSON = async function () {
   try {
     // Sin sesión, tokens, API key, audio ni estado temporal (ver esClaveBackup)
     const backup = { _version: 'gym-tracker-backup-v2', _exportedAt: new Date().toISOString() };
@@ -192,6 +192,11 @@ window.exportarBackupJSON = function () {
       const key = localStorage.key(i);
       if (esClaveBackup(key)) backup[key] = localStorage.getItem(key);
     }
+    let sinFotos = false;
+    try {
+      const db = await fotoDB();
+      backup._fotos = await new Promise((res, rej) => { const rq = db.transaction('fotos').objectStore('fotos').getAll(); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); });
+    } catch { sinFotos = true; }
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
     const url  = URL.createObjectURL(blob);
     const a    = document.createElement('a');
@@ -202,7 +207,7 @@ window.exportarBackupJSON = function () {
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     try { localStorage.setItem('gym_ultimoBackup', String(Date.now())); } catch {}
-    showToast('💾 Backup exportado (no incluye tu sesión ni claves)', 'success');
+    showToast(sinFotos ? '⚠️ Backup exportado SIN fotos (no se pudieron leer)' : `💾 Backup exportado con ${backup._fotos.length} foto(s)`, sinFotos ? 'warning' : 'success');
   } catch (e) {
     showToast('Error al exportar: ' + e.message, 'error');
   }
@@ -239,7 +244,14 @@ window.importarBackupJSON = function (input) {
       const avisoNube = userState?.uid ? `\n☁️ Con tu cuenta iniciada, la siguiente sincronización subirá también este resultado a la nube.` : '';
       showConfirm(
         `📂 ¿Restaurar backup?\n\nSe REEMPLAZARÁN los datos de este dispositivo que estén en el backup.\n\nBackup del: ${data._exportedAt ? new Date(data._exportedAt).toLocaleString('es-ES') : 'fecha desconocida'}\nSesiones en el backup: ${nSesiones} · Ahora en este dispositivo: ${nActuales} · Claves: ${entradas.length}${avisoPerdida}${avisoNube}\n\n⚠️ Esta acción no se puede deshacer. Si quieres conservarlo todo, exporta antes un backup nuevo.`,
-        () => {
+        async () => {
+          const fotos = Array.isArray(data._fotos) ? data._fotos.filter(f => f && /^f\d+$/.test(f.id) && Number.isFinite(f.fecha) && /^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]+$/.test(f.data)) : [];
+          if (fotos.length) {
+            try {
+              const db = await fotoDB();
+              await new Promise((res, rej) => { const tx = db.transaction('fotos', 'readwrite'); fotos.forEach(f => tx.objectStore('fotos').put(f)); tx.oncomplete = res; tx.onabort = () => rej(tx.error); });
+            } catch { showToast('No se pudieron restaurar las fotos. No se ha cambiado nada más.', 'error'); return; }
+          }
           let restauradas = 0;
           for (const [key, val] of entradas) {
             try { localStorage.setItem(key, val); restauradas++; }
@@ -3086,6 +3098,8 @@ function mostrarAjustesSinPush() {
 }
 
 function abrirAjustes() {
+  document.getElementById('aj-columnas').value = localStorage.getItem('diasColumnas') === '2' ? '2' : '1';
+  document.getElementById('aj-meta').value = String(metaSemanal());
   cerrarCuenta(); cerrarSidebar();
   guardarEstadoApp();
   navPush({ pantalla: 'ajustes' });
@@ -3133,6 +3147,7 @@ function renderizarBotonesDias() {
   const rutinaActual = obtenerRutinaCompleta();
   const historial = leerHistorialCrudo();
   contenedor.innerHTML = "";
+  contenedor.classList.toggle("dos-col", localStorage.getItem("diasColumnas") === "2");
   
   // Pre-calcular última sesión por día (solo de la rutina activa; las antiguas sin rutinaId cuentan para todas)
   const rutinaActivaId = obtenerRutinaActiva();
@@ -4689,10 +4704,22 @@ document.addEventListener("DOMContentLoaded", async () => {
 // ── v114: rachas, fotos, backup import ──
 function abrirPantalla(id){ cerrarCuenta();cerrarSidebar();guardarEstadoApp();navPush();ocultarTodas();document.getElementById(id).classList.remove('oculto'); }
 window.abrirCalendario=function(){ abrirPantalla('pantalla-calendario'); pintarCalendario(); };
-function pintarCalendario(){ const cont=document.getElementById('calendario-contenido'); if(!cont)return; const h=leerHistorialCrudo(); const dias=new Set(h.map(s=>new Date(s.fecha).toDateString())); let racha=0; const d=new Date(); if(!dias.has(d.toDateString())) d.setDate(d.getDate()-1); while(dias.has(d.toDateString())){racha++;d.setDate(d.getDate()-1);} const hoy=new Date(); const y=hoy.getFullYear(),m=hoy.getMonth(); const first=new Date(y,m,1); const start=(first.getDay()+6)%7; const nd=new Date(y,m+1,0).getDate(); let cells=''; for(let i=0;i<start;i++)cells+='<span class="cal-vacio"></span>'; for(let dd=1;dd<=nd;dd++){const on=dias.has(new Date(y,m,dd).toDateString());cells+=`<span class="cal-dia${on?' cal-on':''}">${dd}</span>`;} cont.innerHTML=`<div class="nut-card"><h3>🔥 Racha actual: ${racha} día(s)</h3><p class="import-hint">${h.length} sesiones registradas.</p><div class="cal-grid">${cells}</div></div>`; }
+function metaSemanal(){ const n=parseInt(localStorage.getItem('metaSemanal'),10); return n>=1&&n<=7?n:3; }
+// Semanas (lunes a domingo) seguidas cumpliendo la meta. La semana en curso suma si ya se cumplió; si no, no rompe la racha.
+function rachaSemanal(h){
+  const lunes = f => { const d=new Date(f); d.setHours(0,0,0,0); d.setDate(d.getDate()-(d.getDay()+6)%7); return d; };
+  const sem = {};
+  h.forEach(s => { const k=lunes(s.fecha).toDateString(); (sem[k] ||= new Set()).add(new Date(s.fecha).toDateString()); });
+  const meta=metaSemanal(), d=lunes(Date.now()), estaSemana=sem[d.toDateString()]?.size||0;
+  let racha = estaSemana>=meta ? 1 : 0;
+  for (d.setDate(d.getDate()-7); (sem[d.toDateString()]?.size||0)>=meta; d.setDate(d.getDate()-7)) racha++;
+  return { racha, estaSemana, meta };
+}
+window.guardarPreferencia = function (clave, valor) { localStorage.setItem(clave, valor); markDirty(); };
+function pintarCalendario(){ const cont=document.getElementById('calendario-contenido'); if(!cont)return; const h=leerHistorialCrudo(); const dias=new Set(h.map(s=>new Date(s.fecha).toDateString())); const { racha, estaSemana, meta } = rachaSemanal(h); const hoy=new Date(); const y=hoy.getFullYear(),m=hoy.getMonth(); const first=new Date(y,m,1); const start=(first.getDay()+6)%7; const nd=new Date(y,m+1,0).getDate(); let cells=''; for(let i=0;i<start;i++)cells+='<span class="cal-vacio"></span>'; for(let dd=1;dd<=nd;dd++){const on=dias.has(new Date(y,m,dd).toDateString());cells+=`<span class="cal-dia${on?' cal-on':''}">${dd}</span>`;} cont.innerHTML=`<div class="nut-card"><h3>🔥 Racha: ${racha} semana(s)</h3><p>Esta semana: ${estaSemana} de ${meta} días</p><p class="import-hint">${h.length} sesiones registradas.</p><div class="cal-grid">${cells}</div></div>`; }
 let _fotoDB=null;
 function fotoDB(){ return new Promise((res,rej)=>{ if(_fotoDB)return res(_fotoDB); const rq=indexedDB.open('gymfotos',1); rq.onupgradeneeded=e=>{e.target.result.createObjectStore('fotos',{keyPath:'id'});}; rq.onsuccess=e=>{_fotoDB=e.target.result;res(_fotoDB);}; rq.onerror=()=>rej(rq.error); }); }
-window.abrirFotos=async function(){ const db=await fotoDB(); const tx=db.transaction('fotos','readonly'); const all=tx.objectStore('fotos').getAll(); all.onsuccess=()=>{ const fotos=all.result.sort((a,b)=>a.fecha-b.fecha); const cont=document.getElementById('fotos-contenido'); cont.innerHTML=`<div class="nut-card"><p class="import-hint">Se guardan solo en este teléfono; no van en la copia de seguridad.</p><input type="file" id="foto-in" accept="image/*" onchange="fotoAdd(this)"><div class="fotos-grid">${fotos.map(f=>`<figure class="foto-item"><img src="${f.data}" alt="Foto ${new Date(f.fecha).toLocaleDateString('es-ES')}"><figcaption>${new Date(f.fecha).toLocaleDateString('es-ES')}</figcaption><button class="btn-danger btn-icon" onclick="fotoDel('${f.id}')">🗑️</button></figure>`).join('')}</div>${fotos.length>=2?`<div class="foto-compare"><img src="${fotos[0].data}" alt="antes"><img src="${fotos[fotos.length-1].data}" alt="después"></div>`:''}</div>`; }; };
+window.abrirFotos=async function(){ const db=await fotoDB(); const tx=db.transaction('fotos','readonly'); const all=tx.objectStore('fotos').getAll(); all.onsuccess=()=>{ const fotos=all.result.sort((a,b)=>a.fecha-b.fecha); const cont=document.getElementById('fotos-contenido'); cont.innerHTML=`<div class="nut-card"><p class="import-hint">Se guardan solo en este teléfono; van incluidas en la copia de seguridad (Ajustes → Datos).</p><input type="file" id="foto-in" accept="image/*" onchange="fotoAdd(this)"><div class="fotos-grid">${fotos.map(f=>`<figure class="foto-item"><img src="${f.data}" alt="Foto ${new Date(f.fecha).toLocaleDateString('es-ES')}"><figcaption>${new Date(f.fecha).toLocaleDateString('es-ES')}</figcaption><button class="btn-danger btn-icon" onclick="fotoDel('${f.id}')">🗑️</button></figure>`).join('')}</div>${fotos.length>=2?`<div class="foto-compare"><img src="${fotos[0].data}" alt="antes"><img src="${fotos[fotos.length-1].data}" alt="después"></div>`:''}</div>`; }; };
 window.fotoAdd=async function(inp){ const file=inp.files[0]; if(!file)return; try{ const img=await createImageBitmap(file,{imageOrientation:'from-image'}); const k=Math.min(1,1280/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height); const data=c.toDataURL('image/jpeg',0.85); const db=await fotoDB(); const tx=db.transaction('fotos','readwrite'); tx.objectStore('fotos').put({id:'f'+Date.now(),fecha:Date.now(),data}); tx.oncomplete=()=>window.abrirFotos(); tx.onabort=()=>showToast('No se pudo guardar la foto','error'); }catch(e){ showToast('No se pudo leer la imagen','error'); } };
 window.fotoDel=function(id){ showConfirm('¿Borrar esta foto?',async()=>{ const db=await fotoDB(); const tx=db.transaction('fotos','readwrite'); tx.objectStore('fotos').delete(id); tx.oncomplete=()=>window.abrirFotos(); }); };
 window.tabMedidas=function(t){ ['reg','his','fot'].forEach(x=>document.getElementById('tab-'+x).classList.toggle('oculto',x!==t)); document.querySelectorAll('.tabs-medidas button').forEach(b=>b.classList.toggle('activa',b.dataset.tab===t)); if(t==='fot')window.abrirFotos(); };
@@ -4703,6 +4730,6 @@ let _beepUltimo = {};
 function beepCorta(){ try{ const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return; const ctx=beepCorta.ctx||(beepCorta.ctx=new AC()); if(ctx.state==='suspended')ctx.resume(); const o=ctx.createOscillator(),g=ctx.createGain(); o.type='sine'; o.frequency.value=880; g.gain.value=0.12; o.connect(g); g.connect(ctx.destination); const t=ctx.currentTime; o.start(t); g.gain.exponentialRampToValueAtTime(0.001,t+0.15); o.stop(t+0.16);}catch(e){} }
 function beepSiToca(key,remaining){ if(remaining>0&&remaining<=3&&!_beepUltimo[key+remaining]){_beepUltimo[key+remaining]=1;beepCorta();setTimeout(()=>{delete _beepUltimo[key+remaining];},900);} }
 window.abrirVolumen=function(){ cerrarCuenta();cerrarSidebar();guardarEstadoApp();navPush();ocultarTodas();document.getElementById('pantalla-volumen').classList.remove('oculto');pintarVolumen(); };
-function pintarVolumen(){ const cont=document.getElementById('volumen-contenido'); if(!cont)return; const h=leerHistorialCrudo(); const cutoff=Date.now()-7*86400000; const vol={}; h.forEach(s=>{ if(new Date(s.fecha).getTime()<cutoff)return; (s.ejercicios||[]).forEach(ej=>{ const m=mapaMusculos()[ej.nombre]||'otros'; const reps=(ej.reps||[]).filter(r=>r!==''&&r!=null).reduce((a,r)=>a+(+r||0),0); vol[m]=(vol[m]||0)+(+ej.peso||0)*reps; }); }); const labels={pectoral:'Pectoral',espalda:'Espalda',hombro:'Hombro',bicep:'Bícep',tricep:'Trícep',antebrazo:'Antebrazo',cuadricep:'Cuádricep',isquio:'Isquio',gluteo:'Glúteo',gemelo:'Gemelo',core:'Core',otros:'Otros'}; const rows=Object.entries(vol).sort((a,b)=>b[1]-a[1]); const max=rows.length?rows[0][1]:1; cont.innerHTML=`<div class="nut-card"><h3>📊 Volumen semanal (kg·reps · 7 días)</h3>${rows.length?rows.map(([m,v])=>`<div class="vol-row"><span>${labels[m]||m}</span><div class="vol-bar"><div style="width:${Math.round(v/max*100)}%"></div></div><strong>${Math.round(v)}</strong></div>`).join(''):'<p class="texto-vacio">Sin sesiones en los últimos 7 días.</p>'}</div>`; }
+function pintarVolumen(){ const cont=document.getElementById('volumen-contenido'); if(!cont)return; const h=leerHistorialCrudo(); const cutoff=Date.now()-7*86400000; const vol={}; h.forEach(s=>{ if(new Date(s.fecha).getTime()<cutoff)return; (s.ejercicios||[]).forEach(ej=>{ const m=mapaMusculos()[ej.nombre]||'otros'; const hechas=(ej.reps||[]).map(Number).filter(r=>r>0); if(!hechas.length)return; const v=vol[m]||(vol[m]={series:0,kg:0}); v.series+=hechas.length; v.kg+=(+ej.peso||0)*hechas.reduce((a,r)=>a+r,0); }); }); const labels={pectoral:'Pectoral',espalda:'Espalda',hombro:'Hombro',bicep:'Bícep',tricep:'Trícep',antebrazo:'Antebrazo',cuadricep:'Cuádricep',isquio:'Isquio',gluteo:'Glúteo',gemelo:'Gemelo',core:'Core',otros:'Otros'}; const rows=Object.entries(vol).sort((a,b)=>b[1].series-a[1].series||b[1].kg-a[1].kg); const max=rows.length?rows[0][1].series:1; cont.innerHTML=`<div class="nut-card"><h3>📊 Series y kg · últimos 7 días</h3>${rows.length?rows.map(([m,v])=>`<div class="vol-row"><span>${labels[m]||m}</span><div class="vol-bar"><div style="width:${Math.round(v.series/max*100)}%"></div></div><strong>${v.series} series<br><small>${Math.round(v.kg)} kg</small></strong></div>`).join(''):'<p class="texto-vacio">Sin sesiones en los últimos 7 días.</p>'}</div>`; }
 
-// gt-build:v116
+// gt-build:v117
