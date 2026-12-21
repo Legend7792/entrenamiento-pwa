@@ -109,4 +109,4 @@ export function fraseAleatoria() {
   if (!lista.length) return null;
   return lista[elegirSinRepetir('bolsa_frases', lista.length)];
 }
-// gt-build:v109
+// gt-build:v110

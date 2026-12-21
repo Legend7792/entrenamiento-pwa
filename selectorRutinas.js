@@ -70,4 +70,4 @@ document.addEventListener("DOMContentLoaded", () => {
 window.addEventListener("cambio-rutina", () => {
   renderizarSelectorRutinas();
 });
-// gt-build:v109
+// gt-build:v110

@@ -133,10 +133,11 @@ function totalesDia(items) {
 let offsetDia = 0;
 
 function barra(rotulo, actual, meta, unidad) {
-  const pct = meta > 0 ? Math.min(100, Math.round(actual / meta * 100)) : 0;
-  const excede = meta > 0 && actual > meta * 1.05;
+  const pctReal = meta > 0 ? Math.round(actual / meta * 100) : 0;
+  const pct = Math.min(100, pctReal);
+  const excede = meta > 0 && actual > meta;
   return `<div class="nut-barra">
-    <div class="nut-barra-top"><span>${rotulo}</span><strong>${Math.round(actual)} / ${meta > 0 ? Math.round(meta) : '—'} ${unidad}</strong></div>
+    <div class="nut-barra-top"><span>${rotulo}${excede ? ` <em class="nut-over">+${pctReal-100}%</em>` : ''}</span><strong>${Math.round(actual)} / ${meta > 0 ? Math.round(meta) : '—'} ${unidad}</strong></div>
     <div class="progreso-sesion-barra${excede ? ' nut-excede' : ''}" role="progressbar" aria-label="${esc(rotulo)}" aria-valuemin="0" aria-valuemax="${Math.round(meta)}" aria-valuenow="${Math.round(actual)}"><div style="width:${pct}%"></div></div>
   </div>`;
 }
@@ -381,6 +382,58 @@ window.nutriCrearDesdeBusqueda = function () {
   campo.focus({ preventScroll: true });
 };
 
+function tsMedida(m){ const t = Date.parse(m && m.fecha || ''); return Number.isFinite(t)? t : 0; }
+function ultimaMedidaNormal(){
+  const h = leerJSON('historialMedidas', []);
+  if(!Array.isArray(h)) return null;
+  const con = h.filter(m => m && (m.peso>0 || m.altura>0));
+  if(!con.length) return null;
+  return con.reduce((a,b)=> tsMedida(b)>=tsMedida(a)? b:a);
+}
+function sincronizarMedidasNutricion(){
+  const perfil = leerPerfil();
+  const m = ultimaMedidaNormal();
+  if(!m) return;
+  const tsM = tsMedida(m), tsP = Number(perfil.medidasTs)||0;
+  if(tsM > tsP){
+    if(m.peso>0) perfil.peso = m.peso;
+    if(m.altura>0) perfil.altura = m.altura;
+    perfil.medidasTs = tsM;
+    guardarJSON('nutricionPerfil', perfil);
+    const ep=document.getElementById('nut-peso'), ea=document.getElementById('nut-altura');
+    if(ep && m.peso>0) ep.value=m.peso;
+    if(ea && m.altura>0) ea.value=m.altura;
+  }
+}
+function registrarMedidaDesdeNutricion(peso, altura){
+  const ahora = Date.now();
+  const h = leerJSON('historialMedidas', []);
+  const lista = Array.isArray(h)? h: [];
+  lista.push({ fecha:new Date(ahora).toISOString(), peso, altura, origen:'nutricion' });
+  guardarJSON('historialMedidas', lista);
+  const perfil = leerPerfil(); perfil.medidasTs = ahora; guardarJSON('nutricionPerfil', perfil);
+}
+window.nutriToggleObjetivo = function(){
+  const p = document.getElementById('nut-objetivo-panel');
+  if(!p) return;
+  p.classList.toggle('oculto');
+  if(!p.classList.contains('oculto')) p.scrollIntoView({behavior:'smooth', block:'start'});
+};
+function reorganizarNutricion(cont){
+  const cards = [...cont.querySelectorAll(':scope > .nut-card')];
+  const byTitle = t => cards.find(c => (c.querySelector('h3')?.textContent||'').includes(t));
+  const objetivo = byTitle('Mi objetivo'), diario = byTitle('Diario');
+  if(!diario) return;
+  if(objetivo){ objetivo.id='nut-objetivo-panel'; objetivo.classList.add('oculto'); }
+  let header = cont.querySelector(':scope > .nut-head');
+  if(!header){
+    header = document.createElement('div');
+    header.className='nut-head';
+    header.innerHTML = `<h3 class="nut-title">🍽️ Nutrición</h3><button type="button" class="nut-objetivo-btn" onclick="nutriToggleObjetivo()" aria-label="Calcular mis calorías y medidas" title="Calcular mis calorías y medidas">🎯</button>`;
+  }
+  cont.insertBefore(header, cont.firstChild);
+  cont.insertBefore(diario, header.nextSibling);
+}
 export function renderNutricion() {
   const cont = document.getElementById('nutricion-contenido');
   if (!cont) return;
@@ -526,6 +579,8 @@ export function renderNutricion() {
   </div>
 
   <p class="import-hint">Más explicaciones (cálculo, superávit, déficit, proteína y alimentos) en 📖 Guía y Conceptos → Nutrición.</p>`;
+  reorganizarNutricion(cont);
+  sincronizarMedidasNutricion();
   pintarResultadosAlimentos();
 }
 
@@ -572,6 +627,7 @@ window.nutriGuardarPerfil = function () {
       objetivo: OBJETIVOS[get('nut-objetivo')] ? get('nut-objetivo') : 'mantener',
       ajuste, prot, grasaPct: grasa
     });
+    registrarMedidaDesdeNutricion(peso, altura);
   }
   if (guardarJSON('nutricionPerfil', perfil)) { showToast('Metas guardadas', 'success'); renderNutricion(); }
 };
@@ -641,4 +697,4 @@ export function htmlGuiaNutricion() {
     ${itemH('Medidas, peso y progreso', 'Si te mides y te pesas cada 2–4 semanas (la app puede recordártelo, en Medidas corporales) verás si la tendencia va hacia donde quieres y podrás ajustar un 5–10 % las calorías.')}
   </div>`;
 }
-// gt-build:v109
+// gt-build:v110

@@ -1763,7 +1763,7 @@ input[type="radio"] { width: auto; min-height: 0; margin: 0; flex: none; }   /* 
 .nut-gr-rapidos button.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .nut-preview { margin: 8px 0 0; font-size: calc(13px * var(--fs)); color: var(--text-secondary); min-height: 1.3em; }
 .nut-preview strong { color: var(--text-primary); }
-/* gt-build:v109 */
+/* gt-build:v110 */
 
 /* ── Unidades por tamaño (v109) ── */
 .nut-unidades{margin:8px 0}
@@ -1773,3 +1773,17 @@ input[type="radio"] { width: auto; min-height: 0; margin: 0; flex: none; }   /* 
 .nut-stepper input{width:56px;height:42px;text-align:center;border:none;background:transparent;color:var(--text,#fff);font-size:16px;-moz-appearance:textfield}
 .nut-stepper input::-webkit-outer-spin-button,.nut-stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .nut-unidad-fila select{flex:1;min-width:160px;height:42px}
+
+/* ── v110 · título ejercicio legible + nutrición + visual ── */
+.ejercicio-header h3{ font-size:calc(clamp(18px,4.8vw,21px)*var(--fs,1))!important; line-height:1.25!important; text-wrap:balance; }
+.nut-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; }
+.nut-title{ margin:0; font-size:calc(19px*var(--fs,1)); }
+.nut-objetivo-btn{ width:44px; height:44px; border-radius:12px; border:1px solid var(--border,#3a3a3a); background:var(--bg-secondary,#1e2a33); color:var(--text,#fff); font-size:20px; cursor:pointer; }
+.nut-objetivo-btn:active{ transform:scale(.96); }
+.nut-over{ font-style:normal; color:var(--warning,#ffb020); font-weight:700; }
+button,.btn-secondary,.btn-primary,.btn-danger{ min-height:40px; }
+:focus-visible{ outline:2px solid var(--success,#39d98a); outline-offset:2px; }
+*{ scrollbar-width:thin; scrollbar-color:var(--success,#39d98a) var(--bg-secondary,#16212a); }
+*::-webkit-scrollbar{ width:10px; height:10px; }
+*::-webkit-scrollbar-track{ background:var(--bg-secondary,#16212a); }
+*::-webkit-scrollbar-thumb{ background:var(--success,#39d98a); border-radius:8px; border:2px solid var(--bg-secondary,#16212a); }

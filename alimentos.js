@@ -234,7 +234,17 @@ export const UNIDADES = {
   papa_cruda: [ { n: 'Pequeña', g: 170 }, { n: 'Mediana', g: 213 }, { n: 'Grande', g: 369 } ], // FDC 170026
   platano_macho: [ { n: '1 plátano entero', g: 270 }, { n: '1 taza en rodajas', g: 148 } ], // FDC 169130
   manzana: [ { n: 'Muy pequeña', g: 101 }, { n: 'Pequeña', g: 149 }, { n: 'Mediana', g: 182 }, { n: 'Grande', g: 223 } ], // FDC 171688
+  mantequilla: [ { n: '1 cucharada', g: 14.2 } ], // FDC 173410
+  aceite_oliva: [ { n: '1 cucharada', g: 13.5 } ], // FDC 171413
+  aceite_soya: [ { n: '1 cucharada', g: 14 } ], // FDC 171411
+  aceite_girasol: [ { n: '1 cucharada', g: 14 } ], // FDC 171017
+  miel: [ { n: '1 cucharada', g: 21 } ], // FDC 169640
+  azucar: [ { n: '1 cucharadita', g: 4.2 }, { n: '1 cucharada', g: 12.5 } ],
+  azucar_morena: [ { n: '1 cucharadita', g: 4.2 }, { n: '1 cucharada', g: 12.5 } ],
+  pan_integral: [ { n: '1 tajada', g: 32 } ], // FDC 172688
+  mantequilla_mani: [ { n: '1 cucharada', g: 16 } ], // FDC 174265
+  queso_cheddar: [ { n: '1 tajada', g: 28 } ], // FDC 173414
 };
 
 export const FUENTE_ALIMENTOS = 'USDA FoodData Central (SR Legacy), por 100 g';
-// gt-build:v109
+// gt-build:v110
